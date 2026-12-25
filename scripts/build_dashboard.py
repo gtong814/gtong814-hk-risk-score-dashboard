@@ -166,8 +166,8 @@ def _pick_flow(row: dict, keys: tuple[str, ...]) -> float | None:
 def _pick_ticker(row: dict) -> str | None:
   lower_map = {str(k).strip().lower(): v for k, v in row.items() if k is not None}
   for k in (
-      "ticker", "symbol", "code", "hk_code", "stock_code",
-      "ts_code", "secid", "id", "代號", "股票代號",
+      "code_5", "code_4", "ticker", "symbol", "code", "hk_code",
+      "stock_code", "ts_code", "secid", "id", "代號", "股票代號",
   ):
     val = lower_map.get(k)
     t = normalize_hk_ticker(val)
