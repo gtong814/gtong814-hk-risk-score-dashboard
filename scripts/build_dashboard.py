@@ -33,13 +33,6 @@ DASHBOARD_SOURCES = [
             "https://gtong814.github.io/hk-trampoline-hsbio-dashboard/data/hsbio_dashboard.json",
             "https://raw.githubusercontent.com/gtong814/hk-trampoline-hsbio-dashboard/main/data/hsbio_dashboard.json",
             "https://gtong814.github.io/hsbio-dashboard/data/latest.json",
-            "https://gtong814.github.io/hsbio-dashboard/latest.json",
-            "https://gtong814.github.io/hsbio-dashboard/data/hsbio.json",
-            "https://gtong814.github.io/hsbio-dashboard/data/hsbio_latest.json",
-            "https://gtong814.github.io/hsbio-dashboard/data/stocks.json",
-            "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/data/latest.json",
-            "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/data/hsbio.json",
-            "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/docs/latest.json",
         ],
     },
 ]
@@ -82,10 +75,6 @@ def _parse_num(x: object) -> float | None:
     return val if math.isfinite(val) else None
   except ValueError:
     return None
-
-
-def _is_valid_num(x: object) -> bool:
-  return _parse_num(x) is not None
 
 
 def _safe_num(v, digits: int = 2):
@@ -144,7 +133,7 @@ def _parse_rows_from_payload(payload_text: str) -> list[dict]:
     if isinstance(data, list):
       return [x for x in data if isinstance(x, dict)]
     if isinstance(data, dict):
-      for key in ("rows", "stocks", "items", "data", "quotes"):
+      for key in ("rows", "stocks", "items", "data", "quotes", "constituents"):
         val = data.get(key)
         if isinstance(val, list):
           return [x for x in val if isinstance(x, dict)]
@@ -174,6 +163,19 @@ def _pick_flow(row: dict, keys: tuple[str, ...]) -> float | None:
   return None
 
 
+def _pick_ticker(row: dict) -> str | None:
+  lower_map = {str(k).strip().lower(): v for k, v in row.items() if k is not None}
+  for k in (
+      "ticker", "symbol", "code", "hk_code", "stock_code",
+      "ts_code", "secid", "id", "代號", "股票代號",
+  ):
+    val = lower_map.get(k)
+    t = normalize_hk_ticker(val)
+    if t:
+      return t
+  return None
+
+
 def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[str, dict]:
   flow_map: dict[str, dict] = {}
   loaded_any_remote = False
@@ -187,7 +189,7 @@ def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[st
       continue
     matched_in_url = 0
     for r in rows:
-      t = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
+      t = _pick_ticker(r)
       if not t:
         continue
       f5 = _pick_flow(
@@ -254,19 +256,21 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
         loaded_rows = parsed
         used_url = url
         break
-    print(f"[watchlist] {source_name} -> rows={len(loaded_rows)} url={used_url}")
+    sample_keys = [k for k in loaded_rows[0].keys() if k][:12] if loaded_rows else []
+    added_in_src = 0
 
     for row in loaded_rows:
-      raw_ticker = (
-          row.get("ticker")
-          or row.get("symbol")
-          or row.get("code")
-          or row.get("hk_code")
-      )
-      ticker = normalize_hk_ticker(raw_ticker)
+      ticker = _pick_ticker(row)
       if not ticker:
         continue
-      name = (row.get("name") or row.get("name_tc") or row.get("title") or ticker).strip()
+      name = (
+          row.get("name")
+          or row.get("name_tc")
+          or row.get("title")
+          or row.get("stock_name")
+          or ticker
+      )
+      name = str(name).strip()
       flow_5d = _pick_flow(row, ("north_flow_5d", "flow_5d", "flow5"))
       flow_20d = _pick_flow(row, ("north_flow_20d", "flow_20d", "flow20"))
 
@@ -279,6 +283,7 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
             "flow_5d": flow_5d,
             "flow_20d": flow_20d,
         }
+        added_in_src += 1
       else:
         entry = merged[ticker]
         if source_name not in entry["sources"]:
@@ -289,6 +294,11 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
           entry["flow_5d"] = flow_5d
         if entry["flow_20d"] is None and flow_20d is not None:
           entry["flow_20d"] = flow_20d
+
+    print(
+        f"[watchlist] {source_name} -> rows={len(loaded_rows)} added={added_in_src} "
+        f"keys={sample_keys} url={used_url}"
+    )
 
   return list(merged.values()) if merged else FALLBACK_WATCHLIST
 
