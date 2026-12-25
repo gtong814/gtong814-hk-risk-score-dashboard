@@ -44,12 +44,6 @@ FLOW_SOURCES = [
     "https://gtong814.github.io/hk-breakout-resonance-dashboard/data/radar_flows.json",
 ]
 
-QUOTE_FALLBACK_SOURCES = [
-    "https://gtong814.github.io/hk-flow-dashboard/data/quotes.json",
-    "https://gtong814.github.io/hk-robotics-dashboard/data/latest.json",
-    "https://gtong814.github.io/hsbio-dashboard/data/latest.json",
-]
-
 FALLBACK_WATCHLIST = [
     {"ticker": "00700.HK", "name": "騰訊控股", "sector": "tech", "sources": ["fallback"]},
     {"ticker": "09988.HK", "name": "阿里巴巴-W", "sector": "tech", "sources": ["fallback"]},
@@ -72,6 +66,16 @@ def _safe_num(v, digits: int = 2):
   if not _is_valid_num(v):
     return None
   return round(float(v), digits)
+
+
+def _sanitize_json(obj):
+  if isinstance(obj, float) and not math.isfinite(obj):
+    return None
+  if isinstance(obj, dict):
+    return {k: _sanitize_json(v) for k, v in obj.items()}
+  if isinstance(obj, list):
+    return [_sanitize_json(v) for v in obj]
+  return obj
 
 
 def normalize_hk_ticker(raw: object) -> str | None:
@@ -165,27 +169,6 @@ def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[st
         entry["prev_flow_5d"] = prev_f5
     if matched_in_url > 0:
       loaded_any_remote = True
-
-  local_input = Path("data/flows_input.json")
-  if local_input.exists():
-    try:
-      data = json.loads(local_input.read_text(encoding="utf-8"))
-      rows = data.get("rows", data) if isinstance(data, dict) else data
-      for r in rows:
-        if not isinstance(r, dict):
-          continue
-        t = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
-        if not t:
-          continue
-        entry = flow_map.setdefault(t, {"flow_5d": None, "flow_20d": None, "prev_flow_5d": None})
-        f5 = _pick_flow(r, ("flow_5d", "Flow5", "flow5"))
-        f20 = _pick_flow(r, ("flow_20d", "Flow20", "flow20"))
-        if f5 is not None:
-          entry["flow_5d"] = f5
-        if f20 is not None:
-          entry["flow_20d"] = f20
-    except Exception:
-      pass
 
   cache_file = Path(cache_path)
   if loaded_any_remote and flow_map:
@@ -288,8 +271,8 @@ def extract_close_and_volume(df: pd.DataFrame, ticker: str) -> tuple[pd.Series, 
   return close_s, vol_s
 
 
-def fetch_prices_with_fallback(tickers: list[str]) -> dict[str, tuple[pd.Series, pd.Series]]:
-  results: dict[str, tuple[pd.Series, pd.Series]] = {}
+def fetch_prices_with_fallback(tickers: list[str]) -> dict[str, tuple[pd.Series, pd.Series, bool]]:
+  results: dict[str, tuple[pd.Series, pd.Series, bool]] = {}
   try:
     bulk_df = yf.download(
         tickers,
@@ -301,57 +284,35 @@ def fetch_prices_with_fallback(tickers: list[str]) -> dict[str, tuple[pd.Series,
     )
     for t in tickers:
       c, v = extract_close_and_volume(bulk_df, t)
-      results[t] = (c, v)
+      results[t] = (c, v, len(c) >= 25)
   except Exception:
     for t in tickers:
-      results[t] = (pd.Series(dtype=float), pd.Series(dtype=float))
+      results[t] = (pd.Series(dtype=float), pd.Series(dtype=float), False)
 
-  missing = [t for t, (c, _) in results.items() if len(c) < 25]
+  missing = [t for t, (_, _, ok) in results.items() if not ok]
   for t in missing:
     for attempt in range(2):
       try:
         hist = yf.Ticker(t).history(period="1y", interval="1d", auto_adjust=False)
         c, v = extract_close_and_volume(hist, t)
         if len(c) >= 25:
-          results[t] = (c, v)
+          results[t] = (c, v, True)
           break
       except Exception:
         time.sleep(0.4 * (attempt + 1))
 
-  # 最後備援：從現有 Dashboard JSON 拎單點／近況收市價作合成序列（僅防全空）
-  still_missing = [t for t, (c, _) in results.items() if len(c) < 25]
-  if still_missing:
-    quote_map: dict[str, float] = {}
-    for url in QUOTE_FALLBACK_SOURCES:
-      raw = _fetch_text(url)
-      if not raw:
-        continue
-      for r in _parse_rows_from_payload(raw):
-        t_norm = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
-        if not t_norm:
-          continue
-        for k in ("price", "close", "last", "spot"):
-          if _is_valid_num(r.get(k)) and float(r[k]) > 0:
-            quote_map.setdefault(t_norm, float(r[k]))
-            break
-    for t in still_missing:
-      px = quote_map.get(t)
-      if px is not None:
-        idx = pd.date_range(end=datetime.now(timezone.utc).date(), periods=30, freq="B")
-        results[t] = (pd.Series([px] * len(idx), index=idx), pd.Series([0.0] * len(idx), index=idx))
-
   return results
 
 
-def calc_metrics_adaptive(close_s: pd.Series, sector: str, rf_annual: float = 0.035) -> dict:
+def calc_metrics_adaptive(close_s: pd.Series, sector: str, is_real_bars: bool, rf_annual: float = 0.035) -> dict:
   s = pd.to_numeric(close_s, errors="coerce").dropna()
   n = len(s)
-  if n < 25:
+  if not is_real_bars or n < 25:
     return {
         "sharpe_60d": None,
         "sortino_60d": None,
         "calmar_120d": None,
-        "bars_count": n,
+        "bars_count": n if is_real_bars else 0,
         "has_metrics": False,
         "hard_pass": False,
     }
@@ -390,7 +351,7 @@ def calc_metrics_adaptive(close_s: pd.Series, sector: str, rf_annual: float = 0.
   }
 
 
-def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sector: str) -> dict:
+def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sector: str, is_real_bars: bool) -> dict:
   has_f5, has_f20 = _is_valid_num(flow_5d), _is_valid_num(flow_20d)
   if has_f5 and has_f20:
     flow_status, base_mult, min_vol = "OK", 1.00, 1.4
@@ -409,7 +370,7 @@ def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sec
       flow_fail = True
 
   mult = 0.70 if flow_fail else base_mult
-  if len(close_s) < 25 or len(vol_s) < 10:
+  if not is_real_bars or len(close_s) < 25 or len(vol_s) < 10:
     return {"anti_dist_pass": False, "flow_status": flow_status, "flow_multiplier": mult}
 
   c_now = float(close_s.iloc[-1])
@@ -462,9 +423,9 @@ def main() -> None:
     flow_5d = fl.get("flow_5d") if fl.get("flow_5d") is not None else item.get("flow_5d")
     flow_20d = fl.get("flow_20d") if fl.get("flow_20d") is not None else item.get("flow_20d")
 
-    close_s, vol_s = price_map.get(t, (pd.Series(dtype=float), pd.Series(dtype=float)))
-    metrics = calc_metrics_adaptive(close_s, sector)
-    anti = check_anti_dist(close_s, vol_s, flow_5d, flow_20d, sector)
+    close_s, vol_s, is_real_bars = price_map.get(t, (pd.Series(dtype=float), pd.Series(dtype=float), False))
+    metrics = calc_metrics_adaptive(close_s, sector, is_real_bars)
+    anti = check_anti_dist(close_s, vol_s, flow_5d, flow_20d, sector, is_real_bars)
 
     records.append({
         "ticker": t,
@@ -513,7 +474,8 @@ def main() -> None:
 
   bars_ok_count = sum(1 for x in rows if (x.get("bars_count") or 0) >= 25)
   flow_matched_count = sum(1 for x in rows if x.get("flow_status") == "OK")
-  print(f"universe={len(rows)} bars_ok={bars_ok_count} flow_ok={flow_matched_count}")
+  flow_partial_count = sum(1 for x in rows if x.get("flow_status") == "PARTIAL")
+  print(f"universe={len(rows)} bars_ok={bars_ok_count} flow_ok={flow_matched_count} flow_partial={flow_partial_count}")
 
   out_path = Path("data/latest.json")
   out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -522,9 +484,14 @@ def main() -> None:
       "universe_count": len(rows),
       "bars_ok_count": bars_ok_count,
       "flow_matched_count": flow_matched_count,
+      "flow_partial_count": flow_partial_count,
       "rows": rows,
   }
-  out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+  clean_payload = _sanitize_json(payload)
+  out_path.write_text(
+      json.dumps(clean_payload, ensure_ascii=False, indent=2, allow_nan=False),
+      encoding="utf-8",
+  )
 
 
 if __name__ == "__main__":
