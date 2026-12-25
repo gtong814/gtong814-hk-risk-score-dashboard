@@ -424,6 +424,45 @@ def fetch_prices_with_fallback(
   return results, {"yf_ok": yf_ok, "ak_ok": ak_ok}
 
 
+def calc_stage2_breakout(close_s: pd.Series, vol_s: pd.Series, is_real_bars: bool) -> dict:
+  if not is_real_bars or len(close_s) < 60:
+    return {"stage_status": "NA", "stage2_breakout": False, "vol_ratio": None}
+
+  c_now = float(close_s.iloc[-1])
+  w150 = min(150, len(close_s))
+  ma150_s = close_s.rolling(w150).mean()
+  ma150_now = float(ma150_s.iloc[-1])
+  ma150_prev_idx = -min(11, len(ma150_s.dropna()))
+  ma150_prev = float(ma150_s.dropna().iloc[ma150_prev_idx]) if len(ma150_s.dropna()) >= 2 else ma150_now
+
+  ma150_rising = ma150_now >= ma150_prev
+  high20_prev = float(close_s.iloc[-21:-1].max()) if len(close_s) >= 21 else float(close_s.iloc[:-1].max())
+  is_new_high20 = c_now >= high20_prev * 0.995
+
+  vol_ma20 = float(vol_s.rolling(min(20, len(vol_s))).mean().iloc[-1])
+  vol_ratio = float(vol_s.iloc[-1] / vol_ma20) if vol_ma20 > 0 else 0.0
+
+  if c_now > ma150_now and ma150_rising:
+    if is_new_high20 and vol_ratio >= 1.4:
+      status = "S2_BO"
+      is_bo = True
+    else:
+      status = "S2"
+      is_bo = False
+  elif abs(c_now - ma150_now) / ma150_now <= 0.05:
+    status = "S1"
+    is_bo = False
+  else:
+    status = "S3/4"
+    is_bo = False
+
+  return {
+      "stage_status": status,
+      "stage2_breakout": is_bo,
+      "vol_ratio": _safe_num(vol_ratio, 2),
+  }
+
+
 def calc_metrics_adaptive(close_s: pd.Series, sector: str, is_real_bars: bool, rf_annual: float = 0.035) -> dict:
   s = pd.to_numeric(close_s, errors="coerce").dropna()
   n = len(s)
@@ -550,6 +589,7 @@ def main() -> None:
     )
     metrics = calc_metrics_adaptive(close_s, sector, is_real_bars)
     anti = check_anti_dist(close_s, vol_s, flow_5d, flow_20d, sector, is_real_bars)
+    s2 = calc_stage2_breakout(close_s, vol_s, is_real_bars)
 
     records.append({
         "ticker": t,
@@ -562,6 +602,7 @@ def main() -> None:
         "flow_20d": _safe_num(flow_20d, 2),
         **metrics,
         **anti,
+        **s2,
     })
 
   df = pd.DataFrame(records)
@@ -600,9 +641,11 @@ def main() -> None:
   bars_ok_count = sum(1 for x in rows if (x.get("bars_count") or 0) >= 25)
   flow_matched_count = sum(1 for x in rows if x.get("flow_status") == "OK")
   flow_partial_count = sum(1 for x in rows if x.get("flow_status") == "PARTIAL")
+  s2_bo_count = sum(1 for x in rows if x.get("stage2_breakout") is True)
   print(
       f"universe={len(rows)} yf_ok={price_stats['yf_ok']} ak_ok={price_stats['ak_ok']} "
-      f"bars_ok={bars_ok_count} flow_ok={flow_matched_count} flow_partial={flow_partial_count}"
+      f"bars_ok={bars_ok_count} flow_ok={flow_matched_count} flow_partial={flow_partial_count} "
+      f"s2_bo={s2_bo_count}"
   )
 
   out_path = Path("data/latest.json")
@@ -615,6 +658,7 @@ def main() -> None:
       "bars_ok_count": bars_ok_count,
       "flow_matched_count": flow_matched_count,
       "flow_partial_count": flow_partial_count,
+      "s2_bo_count": s2_bo_count,
       "rows": rows,
   }
   clean_payload = _sanitize_json(payload)
