@@ -32,6 +32,13 @@ DASHBOARD_SOURCES = [
         "urls": [
             "https://gtong814.github.io/hsbio-dashboard/data/latest.json",
             "https://gtong814.github.io/hsbio-dashboard/latest.json",
+            "https://gtong814.github.io/hsbio-dashboard/data/hsbio.json",
+            "https://gtong814.github.io/hsbio-dashboard/hsbio.json",
+            "https://gtong814.github.io/hsbio-dashboard/data/hsbio_latest.json",
+            "https://gtong814.github.io/hsbio-dashboard/data/stocks.json",
+            "https://gtong814.github.io/hsbio-dashboard/stocks.json",
+            "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/data/latest.json",
+            "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/data/hsbio.json",
             "https://gtong814.github.io/hsbio-dashboard/data/watchlist.csv",
         ],
     },
@@ -40,9 +47,15 @@ DASHBOARD_SOURCES = [
 FLOW_SOURCES = [
     "https://gtong814.github.io/hk-ccass-dashboard2/data/latest.json",
     "https://gtong814.github.io/hk-ccass-dashboard2/latest.json",
-    "https://gtong814.github.io/hk-flow-dashboard/data/quotes.json",
-    "https://gtong814.github.io/hk-flow-dashboard/data/latest.json",
+    "https://raw.githubusercontent.com/gtong814/hk-ccass-dashboard2/main/data/latest.json",
     "https://gtong814.github.io/hk-breakout-resonance-dashboard/data/radar_flows.json",
+    "https://gtong814.github.io/hk-breakout-resonance-dashboard/radar_flows.json",
+    "https://raw.githubusercontent.com/gtong814/hk-breakout-resonance-dashboard/main/data/radar_flows.json",
+    "https://gtong814.github.io/hk-flow-dashboard/data/quotes.json",
+    "https://gtong814.github.io/hk-flow-dashboard/quotes.json",
+    "https://gtong814.github.io/hk-flow-dashboard/data/latest.json",
+    "https://gtong814.github.io/hk-ccass-alert/data/history_summary.json",
+    "https://gtong814.github.io/hk-ccass-alert/history_summary.json",
 ]
 
 FALLBACK_WATCHLIST = [
@@ -162,8 +175,23 @@ def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[st
       t = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
       if not t:
         continue
-      f5 = _pick_flow(r, ("flow_5d", "Flow5", "flow5", "north_flow_5d", "southbound_5d"))
-      f20 = _pick_flow(r, ("flow_20d", "Flow20", "flow20", "north_flow_20d", "southbound_20d"))
+      f5 = _pick_flow(
+          r,
+          (
+              "flow_5d", "Flow5", "flow5", "flow5d",
+              "north_flow_5d", "north_5d", "southbound_5d",
+              "sb_5d", "sb_chg_5d", "net_5d", "f5",
+          ),
+      )
+      f20 = _pick_flow(
+          r,
+          (
+              "flow_20d", "Flow20", "flow20", "flow20d",
+              "north_flow_20d", "north_20d", "southbound_20d",
+              "sb_20d", "sb_chg_20d", "net_20d", "f20",
+              "inst_flow_20d", "inst_20d",
+          ),
+      )
       prev_f5 = _pick_flow(r, ("prev_flow_5d", "Flow5_prev"))
       if f5 is not None or f20 is not None:
         matched_in_url += 1
@@ -176,6 +204,8 @@ def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[st
         entry["prev_flow_5d"] = prev_f5
     if matched_in_url > 0:
       loaded_any_remote = True
+    sample_keys = list(rows[0].keys())[:12] if rows else []
+    print(f"[flow] {url} -> rows={len(rows)} matched={matched_in_url} keys={sample_keys}")
 
   cache_file = Path(cache_path)
   if loaded_any_remote and flow_map:
@@ -199,6 +229,7 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
     source_name = src_cfg["source"]
     default_sector = src_cfg["sector"]
     loaded_rows: list[dict] = []
+    used_url = None
     for url in src_cfg["urls"]:
       raw_text = _fetch_text(url)
       if not raw_text:
@@ -206,7 +237,9 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
       parsed = _parse_rows_from_payload(raw_text)
       if parsed:
         loaded_rows = parsed
+        used_url = url
         break
+    print(f"[watchlist] {source_name} -> rows={len(loaded_rows)} url={used_url}")
 
     for row in loaded_rows:
       raw_ticker = (
@@ -279,12 +312,10 @@ def extract_close_and_volume(df: pd.DataFrame, ticker: str) -> tuple[pd.Series, 
 
 
 def _fetch_akshare_hk_daily(ticker_5: str, lookback_days: int = 380) -> tuple[pd.Series, pd.Series]:
-  """AKShare 港股歷史日線備援（先試 stock_hk_daily，再試 stock_hk_hist）。"""
   code5 = re.sub(r"\D", "", ticker_5.replace(".HK", "")).zfill(5)
   end_dt = datetime.now(timezone.utc).date()
   start_dt = end_dt - timedelta(days=lookback_days)
 
-  # 1. stock_hk_daily (symbol="00700")
   try:
     df = ak.stock_hk_daily(symbol=code5, adjust="qfq")
     if df is not None and not df.empty:
@@ -306,7 +337,6 @@ def _fetch_akshare_hk_daily(ticker_5: str, lookback_days: int = 380) -> tuple[pd
   except Exception:
     pass
 
-  # 2. stock_hk_hist (symbol="00700", start_date="YYYYMMDD")
   try:
     df = ak.stock_hk_hist(
         symbol=code5,
@@ -344,7 +374,6 @@ def fetch_prices_with_fallback(
   ak_ok = 0
   errors_preview: list[str] = []
 
-  # 1. yfinance 批量（5位 + 4位）
   candidates = list(dict.fromkeys(tickers + [to_hk_4digit_ticker(t) for t in tickers]))
   bulk_df = pd.DataFrame()
   try:
@@ -367,7 +396,6 @@ def fetch_prices_with_fallback(
     else:
       results[t] = (pd.Series(dtype=float), pd.Series(dtype=float), False, "none")
 
-  # 2. yfinance 逐隻重試
   for t in [k for k, (_, _, ok, _) in results.items() if not ok]:
     for sym in (t, to_hk_4digit_ticker(t)):
       try:
@@ -382,7 +410,6 @@ def fetch_prices_with_fallback(
           errors_preview.append(f"yf_{sym}:{type(e).__name__}")
       time.sleep(0.15)
 
-  # 3. AKShare 港股日線備援
   for t in [k for k, (_, _, ok, _) in results.items() if not ok]:
     c, v = _fetch_akshare_hk_daily(t)
     if len(c) >= 25:
