@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>港股風險評分與北水 Dashboard</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 24px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    h2 { margin: 0; }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      display: inline-block; padding: 6px 12px; border-radius: 6px;
+      border: 1px solid #334155; background: #1e293b; color: #93c5fd;
+      text-decoration: none; font-size: 13px; font-weight: 500;
+    }
+    .nav-link:hover { border-color: #22c55e; color: #86efac; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-btn {
+      padding: 6px 12px; border: 1px solid #475569; background: #1e293b;
+      color: #e2e8f0; border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .filter-btn.active { background: #16a34a; border-color: #22c55e; color: #fff; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable::after { content: " ↕"; opacity: 0.5; font-size: 0.8em; }
+    .badge { padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-OK { background: #14532d; color: #86efac; }
+    .badge-PARTIAL { background: #713f12; color: #fde047; }
+    .badge-NA { background: #334155; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="header-row">
+    <h2>港股風險評分與北水監控</h2>
+    <nav class="nav-links" aria-label="相關 Dashboard">
+      <a class="nav-link" href="https://gtong814.github.io/hk-robotics-dashboard/" target="_blank" rel="noopener noreferrer">Robotics Dashboard</a>
+      <a class="nav-link" href="https://gtong814.github.io/hsbio-dashboard/" target="_blank" rel="noopener noreferrer">HSBio Dashboard</a>
+    </nav>
+  </div>
+
+  <div class="filter-bar" id="flow-filter-bar">
+    <button type="button" class="filter-btn active" data-flow="ALL">全部 (0)</button>
+    <button type="button" class="filter-btn" data-flow="OK">OK 完整北水 (0)</button>
+    <button type="button" class="filter-btn" data-flow="PARTIAL">PARTIAL 單邊 (0)</button>
+    <button type="button" class="filter-btn" data-flow="NA">NA 缺資料 (0)</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="sortable" data-sort="ticker">代號</th>
+        <th>名稱</th>
+        <th class="sortable" data-sort="source_label">來源</th>
+        <th class="sortable" data-sort="risk_score_40_35_25">40/35/25 分</th>
+        <th class="sortable" data-sort="flow_status">Flow 狀態</th>
+        <th class="sortable" data-sort="final_score">最終分</th>
+      </tr>
+    </thead>
+    <tbody id="stock-tbody"></tbody>
+  </table>
+
+  <script>
+    let currentRows = [];
+    let flowFilter = "ALL";
+    let sortState = { key: "final_score", dir: "desc" };
+
+    function normalizeFlowStatus(r) {
+      const s = String(r.flow_status || "NA").toUpperCase();
+      return ["OK", "PARTIAL", "NA"].includes(s) ? s : "NA";
+    }
+
+    function renderFlowBadge(status) {
+      return `<span class="badge badge-${status}">${status}</span>`;
+    }
+
+    function fmtNum(v) {
+      return (v === null || v === undefined || Number.isNaN(Number(v))) ? "-" : Number(v).toFixed(2);
+    }
+
+    function updateFilterCounts() {
+      const counts = { ALL: currentRows.length, OK: 0, PARTIAL: 0, NA: 0 };
+      for (const r of currentRows) counts[normalizeFlowStatus(r)] += 1;
+      const labels = { ALL: "全部", OK: "OK 完整北水", PARTIAL: "PARTIAL 單邊", NA: "NA 缺資料" };
+      document.querySelectorAll("#flow-filter-bar .filter-btn").forEach(btn => {
+        const key = btn.dataset.flow;
+        btn.textContent = `${labels[key]} (${counts[key] ?? 0})`;
+        btn.classList.toggle("active", key === flowFilter);
+      });
+    }
+
+    function sortRows(rows, key, dir) {
+      const mul = dir === "asc" ? 1 : -1;
+      return [...rows].sort((a, b) => {
+        const va = a[key], vb = b[key];
+        const aNull = va === null || va === undefined || va === "";
+        const bNull = vb === null || vb === undefined || vb === "";
+        if (aNull && bNull) return 0;
+        if (aNull) return 1;
+        if (bNull) return -1;
+        if (typeof va === "number" && typeof vb === "number") return (va - vb) * mul;
+        return String(va).localeCompare(String(vb)) * mul;
+      });
+    }
+
+    function renderTable() {
+      updateFilterCounts();
+      const tbody = document.getElementById("stock-tbody");
+      const filtered = flowFilter === "ALL"
+        ? currentRows
+        : currentRows.filter(r => normalizeFlowStatus(r) === flowFilter);
+      const sorted = sortRows(filtered, sortState.key, sortState.dir);
+
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td colspan="6">目前沒有符合「${flowFilter}」條件的股票</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = sorted.map(r => {
+        const status = normalizeFlowStatus(r);
+        return `
+          <tr>
+            <td>${r.ticker ?? ""}</td>
+            <td>${r.name ?? ""}</td>
+            <td>${r.source_label ?? ""}</td>
+            <td>${fmtNum(r.risk_score_40_35_25)}</td>
+            <td>${renderFlowBadge(status)}</td>
+            <td><strong>${fmtNum(r.final_score)}</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.querySelectorAll("#flow-filter-bar .filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => { flowFilter = btn.dataset.flow; renderTable(); });
+    });
+
+    document.querySelectorAll("th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        sortState.dir = (sortState.key === key && sortState.dir === "desc") ? "asc" : "desc";
+        sortState.key = key;
+        renderTable();
+      });
+    });
+
+    fetch("./data/latest.json?t=" + Date.now())
+      .then(res => res.json())
+      .then(data => {
+        currentRows = Array.isArray(data) ? data : (data.rows || data.stocks || []);
+        renderTable();
+      });
+  </script>
+</body>
+</html>
