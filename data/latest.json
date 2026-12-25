@@ -1,12 +1,58 @@
 {
-  "updated_at": "2026-12-25T02:28:47.572382+00:00",
-  "universe_count": 43,
-  "yf_ok_count": 42,
+  "updated_at": "2026-12-25T02:40:05.332355+00:00",
+  "universe_count": 66,
+  "yf_ok_count": 65,
   "ak_ok_count": 0,
-  "bars_ok_count": 42,
-  "flow_matched_count": 0,
+  "bars_ok_count": 65,
+  "flow_matched_count": 4,
   "flow_partial_count": 2,
   "rows": [
+    {
+      "ticker": "06160.HK",
+      "name": "百濟神州",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": 58.5,
+      "flow_20d": 12.5,
+      "sharpe_60d": 2.4366,
+      "sortino_60d": 4.222,
+      "calmar_120d": 13.306,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": true,
+      "anti_dist_pass": false,
+      "flow_status": "OK",
+      "flow_multiplier": 1.0,
+      "risk_score_40_35_25": 98.21,
+      "final_score": 98.21
+    },
+    {
+      "ticker": "01548.HK",
+      "name": "金斯瑞生物",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": 12.3,
+      "flow_20d": 4.5,
+      "sharpe_60d": 0.1619,
+      "sortino_60d": 0.2226,
+      "calmar_120d": 18.1794,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "OK",
+      "flow_multiplier": 1.0,
+      "risk_score_40_35_25": 96.9,
+      "final_score": 96.9
+    },
     {
       "ticker": "06810.HK",
       "name": "商米科技-W",
@@ -75,6 +121,29 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 96.49,
       "final_score": 82.02
+    },
+    {
+      "ticker": "03759.HK",
+      "name": "康龍化成",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": 1.7523,
+      "sortino_60d": 3.1053,
+      "calmar_120d": 9.8928,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": true,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 95.26,
+      "final_score": 80.97
     },
     {
       "ticker": "02525.HK",
@@ -192,6 +261,29 @@
       "final_score": 66.1
     },
     {
+      "ticker": "01066.HK",
+      "name": "石藥集團",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": 1.2197,
+      "sortino_60d": 1.8904,
+      "calmar_120d": 1.1841,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 74.73,
+      "final_score": 63.52
+    },
+    {
       "ticker": "09880.HK",
       "name": "優必選",
       "sector": "tech",
@@ -215,6 +307,29 @@
       "final_score": 61.87
     },
     {
+      "ticker": "02359.HK",
+      "name": "藥明康德",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -0.0992,
+      "sortino_60d": -0.1528,
+      "calmar_120d": 4.9364,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 72.72,
+      "final_score": 61.81
+    },
+    {
       "ticker": "00425.HK",
       "name": "敏實集團",
       "sector": "tech",
@@ -236,6 +351,29 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 70.17,
       "final_score": 59.64
+    },
+    {
+      "ticker": "01177.HK",
+      "name": "中國生物製藥",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": 1070.3,
+      "flow_20d": -2.1,
+      "sharpe_60d": 1.3904,
+      "sortino_60d": 2.3286,
+      "calmar_120d": 3.822,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": true,
+      "anti_dist_pass": false,
+      "flow_status": "OK",
+      "flow_multiplier": 0.7,
+      "risk_score_40_35_25": 84.32,
+      "final_score": 59.02
     },
     {
       "ticker": "02692.HK",
@@ -284,6 +422,29 @@
       "final_score": 55.03
     },
     {
+      "ticker": "06127.HK",
+      "name": "昭衍新藥",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -0.0161,
+      "sortino_60d": -0.0257,
+      "calmar_120d": 2.115,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 63.04,
+      "final_score": 53.58
+    },
+    {
       "ticker": "02563.HK",
       "name": "樂動機器人",
       "sector": "tech",
@@ -305,6 +466,75 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 62.3,
       "final_score": 52.95
+    },
+    {
+      "ticker": "03692.HK",
+      "name": "翰森製藥",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": 0.2852,
+      "sortino_60d": 0.4321,
+      "calmar_120d": 0.7651,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 61.53,
+      "final_score": 52.3
+    },
+    {
+      "ticker": "06855.HK",
+      "name": "亞盛醫藥",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": 0.5158,
+      "sortino_60d": 0.9005,
+      "calmar_120d": -0.4701,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 60.12,
+      "final_score": 51.1
+    },
+    {
+      "ticker": "02269.HK",
+      "name": "藥明生物",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": 14.3,
+      "flow_20d": -18.1,
+      "sharpe_60d": 0.0766,
+      "sortino_60d": 0.1193,
+      "calmar_120d": 4.1994,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "OK",
+      "flow_multiplier": 0.7,
+      "risk_score_40_35_25": 72.17,
+      "final_score": 50.52
     },
     {
       "ticker": "09868.HK",
@@ -491,6 +721,29 @@
       "final_score": 43.65
     },
     {
+      "ticker": "00241.HK",
+      "name": "阿里健康",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": 0.0721,
+      "sortino_60d": 0.1096,
+      "calmar_120d": -1.1907,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 50.15,
+      "final_score": 42.63
+    },
+    {
       "ticker": "01882.HK",
       "name": "海天國際",
       "sector": "tech",
@@ -512,6 +765,29 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 49.72,
       "final_score": 42.26
+    },
+    {
+      "ticker": "02268.HK",
+      "name": "藥明合聯",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -0.8172,
+      "sortino_60d": -1.2531,
+      "calmar_120d": 1.1415,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 47.62,
+      "final_score": 40.48
     },
     {
       "ticker": "01157.HK",
@@ -558,6 +834,29 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 46.11,
       "final_score": 39.19
+    },
+    {
+      "ticker": "06990.HK",
+      "name": "科倫博泰生物",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -0.448,
+      "sortino_60d": -0.6629,
+      "calmar_120d": -0.5874,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 45.48,
+      "final_score": 38.66
     },
     {
       "ticker": "06682.HK",
@@ -629,6 +928,29 @@
       "final_score": 36.66
     },
     {
+      "ticker": "09926.HK",
+      "name": "康方生物",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -0.6494,
+      "sortino_60d": -1.0268,
+      "calmar_120d": -0.5542,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 42.49,
+      "final_score": 36.12
+    },
+    {
       "ticker": "00285.HK",
       "name": "比亞迪電子",
       "sector": "tech",
@@ -650,6 +972,52 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 41.09,
       "final_score": 34.93
+    },
+    {
+      "ticker": "01801.HK",
+      "name": "信達生物",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -1.03,
+      "sortino_60d": -1.3418,
+      "calmar_120d": -0.0743,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 40.64,
+      "final_score": 34.54
+    },
+    {
+      "ticker": "01093.HK",
+      "name": "石藥集團",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -1.273,
+      "sortino_60d": -1.8452,
+      "calmar_120d": 0.571,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 39.33,
+      "final_score": 33.43
     },
     {
       "ticker": "02498.HK",
@@ -675,6 +1043,29 @@
       "final_score": 33.22
     },
     {
+      "ticker": "00001.HK",
+      "name": "nan",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -1.1424,
+      "sortino_60d": -1.5008,
+      "calmar_120d": -0.1595,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 38.8,
+      "final_score": 32.98
+    },
+    {
       "ticker": "02121.HK",
       "name": "創新奇智",
       "sector": "tech",
@@ -696,6 +1087,29 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 38.4,
       "final_score": 32.64
+    },
+    {
+      "ticker": "01276.HK",
+      "name": "恆瑞醫藥",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -0.6301,
+      "sortino_60d": -1.1172,
+      "calmar_120d": -1.758,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 37.09,
+      "final_score": 31.53
     },
     {
       "ticker": "06600.HK",
@@ -742,6 +1156,52 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 36.0,
       "final_score": 30.6
+    },
+    {
+      "ticker": "06821.HK",
+      "name": "凱萊英",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -1.753,
+      "sortino_60d": -2.4189,
+      "calmar_120d": 0.4476,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 33.28,
+      "final_score": 28.29
+    },
+    {
+      "ticker": "01530.HK",
+      "name": "三生製藥",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -1.1291,
+      "sortino_60d": -1.8133,
+      "calmar_120d": -1.2357,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 33.0,
+      "final_score": 28.05
     },
     {
       "ticker": "02675.HK",
@@ -882,6 +1342,52 @@
       "final_score": 21.2
     },
     {
+      "ticker": "09995.HK",
+      "name": "榮昌生物",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -1.8895,
+      "sortino_60d": -2.6804,
+      "calmar_120d": -1.4369,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 24.7,
+      "final_score": 20.99
+    },
+    {
+      "ticker": "02228.HK",
+      "name": "晶泰控股",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -2.2604,
+      "sortino_60d": -3.0113,
+      "calmar_120d": -1.0938,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 22.86,
+      "final_score": 19.43
+    },
+    {
       "ticker": "02533.HK",
       "name": "黑芝麻智能",
       "sector": "tech",
@@ -926,6 +1432,29 @@
       "flow_multiplier": 0.85,
       "risk_score_40_35_25": 20.34,
       "final_score": 17.29
+    },
+    {
+      "ticker": "03347.HK",
+      "name": "泰格醫藥",
+      "sector": "biotech",
+      "sources": [
+        "hsbio"
+      ],
+      "source_label": "hsbio",
+      "price_source": "yfinance",
+      "flow_5d": null,
+      "flow_20d": null,
+      "sharpe_60d": -3.0267,
+      "sortino_60d": -3.7016,
+      "calmar_120d": -0.4003,
+      "bars_count": 247,
+      "has_metrics": true,
+      "hard_pass": false,
+      "anti_dist_pass": false,
+      "flow_status": "NA",
+      "flow_multiplier": 0.85,
+      "risk_score_40_35_25": 19.31,
+      "final_score": 16.41
     },
     {
       "ticker": "01392.HK",
