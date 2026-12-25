@@ -39,6 +39,7 @@
     .badge-PARTIAL { background: #713f12; color: #fde047; }
     .badge-NA { background: #334155; color: #cbd5e1; }
     .badge-S2_BO { background: #15803d; color: #bbf7d0; border: 1px solid #4ade80; }
+    .badge-S2_PRE { background: #0f766e; color: #99f6e4; border: 1px solid #2dd4bf; }
     .badge-S2 { background: #14532d; color: #86efac; }
     .badge-S1 { background: #713f12; color: #fde047; }
     .badge-S34 { background: #7f1d1d; color: #fca5a5; }
@@ -60,12 +61,14 @@
     <span>股票數：<strong id="meta-universe">-</strong></span>
     <span>價數達標：<strong id="meta-bars">-</strong></span>
     <span>S2 突破：<strong id="meta-s2bo">0</strong></span>
+    <span>S2 準突破：<strong id="meta-s2pre">0</strong></span>
     <span>北水分佈：OK <strong id="meta-ok">0</strong> / PARTIAL <strong id="meta-partial">0</strong> / NA <strong id="meta-na">0</strong></span>
   </div>
 
   <div class="filter-bar" id="flow-filter-bar">
     <button type="button" class="filter-btn active" data-flow="ALL">全部 (0)</button>
     <button type="button" class="filter-btn" data-flow="S2_BO">S2 突破 (0)</button>
+    <button type="button" class="filter-btn" data-flow="S2_PRE">S2 準突破 (0)</button>
     <button type="button" class="filter-btn" data-flow="OK">OK 完整北水 (0)</button>
     <button type="button" class="filter-btn" data-flow="PARTIAL">PARTIAL 單邊 (0)</button>
     <button type="button" class="filter-btn" data-flow="NA">NA 缺資料 (0)</button>
@@ -105,6 +108,10 @@
       return r.stage_status === "S2_BO" || r.stage2_breakout === true;
     }
 
+    function isStage2PreBreakout(r) {
+      return r.stage_status === "S2_PRE" || r.stage2_pre_breakout === true;
+    }
+
     function renderFlowBadge(status) {
       return `<span class="badge badge-${status}">${status}</span>`;
     }
@@ -112,6 +119,7 @@
     function renderStageBadge(r) {
       const s = String(r.stage_status || "NA");
       if (isStage2Breakout(r)) return `<span class="badge badge-S2_BO">S2 突破</span>`;
+      if (isStage2PreBreakout(r)) return `<span class="badge badge-S2_PRE">S2 準突破</span>`;
       if (s === "S2") return `<span class="badge badge-S2">S2</span>`;
       if (s === "S1") return `<span class="badge badge-S1">S1</span>`;
       if (s === "S3/4") return `<span class="badge badge-S34">S3/4</span>`;
@@ -134,6 +142,7 @@
       document.getElementById("meta-universe").textContent = metaInfo.universe_count ?? currentRows.length;
       document.getElementById("meta-bars").textContent = metaInfo.bars_ok_count ?? "-";
       document.getElementById("meta-s2bo").textContent = counts.S2_BO ?? 0;
+      document.getElementById("meta-s2pre").textContent = counts.S2_PRE ?? 0;
       document.getElementById("meta-ok").textContent = counts.OK ?? 0;
       document.getElementById("meta-partial").textContent = counts.PARTIAL ?? 0;
       document.getElementById("meta-na").textContent = counts.NA ?? 0;
@@ -150,7 +159,14 @@
     }
 
     function updateFilterCounts(counts) {
-      const labels = { ALL: "全部", S2_BO: "S2 突破", OK: "OK 完整北水", PARTIAL: "PARTIAL 單邊", NA: "NA 缺資料" };
+      const labels = {
+        ALL: "全部",
+        S2_BO: "S2 突破",
+        S2_PRE: "S2 準突破",
+        OK: "OK 完整北水",
+        PARTIAL: "PARTIAL 單邊",
+        NA: "NA 缺資料"
+      };
       document.querySelectorAll("#flow-filter-bar .filter-btn").forEach(btn => {
         const key = btn.dataset.flow;
         btn.textContent = `${labels[key]} (${counts[key] ?? 0})`;
@@ -173,10 +189,11 @@
     }
 
     function renderTable() {
-      const counts = { ALL: currentRows.length, S2_BO: 0, OK: 0, PARTIAL: 0, NA: 0 };
+      const counts = { ALL: currentRows.length, S2_BO: 0, S2_PRE: 0, OK: 0, PARTIAL: 0, NA: 0 };
       for (const r of currentRows) {
         counts[normalizeFlowStatus(r)] += 1;
         if (isStage2Breakout(r)) counts.S2_BO += 1;
+        else if (isStage2PreBreakout(r)) counts.S2_PRE += 1;
       }
 
       updateMetaBar(counts);
@@ -188,7 +205,9 @@
         ? currentRows
         : flowFilter === "S2_BO"
           ? currentRows.filter(r => isStage2Breakout(r))
-          : currentRows.filter(r => normalizeFlowStatus(r) === flowFilter);
+          : flowFilter === "S2_PRE"
+            ? currentRows.filter(r => isStage2PreBreakout(r))
+            : currentRows.filter(r => normalizeFlowStatus(r) === flowFilter);
       const sorted = sortRows(filtered, sortState.key, sortState.dir);
 
       if (!sorted.length) {
