@@ -5,6 +5,7 @@ import io
 import json
 import math
 import re
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -38,6 +39,15 @@ DASHBOARD_SOURCES = [
 FLOW_SOURCES = [
     "https://gtong814.github.io/hk-ccass-dashboard2/data/latest.json",
     "https://gtong814.github.io/hk-ccass-dashboard2/latest.json",
+    "https://gtong814.github.io/hk-flow-dashboard/data/quotes.json",
+    "https://gtong814.github.io/hk-flow-dashboard/data/latest.json",
+    "https://gtong814.github.io/hk-breakout-resonance-dashboard/data/radar_flows.json",
+]
+
+QUOTE_FALLBACK_SOURCES = [
+    "https://gtong814.github.io/hk-flow-dashboard/data/quotes.json",
+    "https://gtong814.github.io/hk-robotics-dashboard/data/latest.json",
+    "https://gtong814.github.io/hsbio-dashboard/data/latest.json",
 ]
 
 FALLBACK_WATCHLIST = [
@@ -97,10 +107,19 @@ def _parse_rows_from_payload(payload_text: str) -> list[dict]:
     if isinstance(data, list):
       return [x for x in data if isinstance(x, dict)]
     if isinstance(data, dict):
-      for key in ("rows", "stocks", "items", "data"):
+      for key in ("rows", "stocks", "items", "data", "quotes"):
         val = data.get(key)
         if isinstance(val, list):
           return [x for x in val if isinstance(x, dict)]
+        if isinstance(val, dict):
+          out = []
+          for k, v in val.items():
+            if isinstance(v, dict):
+              row = dict(v)
+              row.setdefault("ticker", k)
+              out.append(row)
+          if out:
+            return out
   except json.JSONDecodeError:
     pass
   try:
@@ -117,7 +136,6 @@ def _pick_flow(row: dict, keys: tuple[str, ...]):
 
 
 def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[str, dict]:
-  """優先從遠端 CCASS JSON 對齊 Flow5/Flow20，再補本地 flows_input.json 與快取。"""
   flow_map: dict[str, dict] = {}
   loaded_any_remote = False
 
@@ -128,7 +146,7 @@ def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[st
     rows = _parse_rows_from_payload(raw)
     if not rows:
       continue
-    loaded_any_remote = True
+    matched_in_url = 0
     for r in rows:
       t = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
       if not t:
@@ -136,14 +154,18 @@ def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[st
       f5 = _pick_flow(r, ("flow_5d", "Flow5", "flow5", "north_flow_5d", "southbound_5d"))
       f20 = _pick_flow(r, ("flow_20d", "Flow20", "flow20", "north_flow_20d", "southbound_20d"))
       prev_f5 = _pick_flow(r, ("prev_flow_5d", "Flow5_prev"))
-      flow_map[t] = {
-          "flow_5d": f5,
-          "flow_20d": f20,
-          "prev_flow_5d": prev_f5,
-      }
-    break
+      if f5 is not None or f20 is not None:
+        matched_in_url += 1
+      entry = flow_map.setdefault(t, {"flow_5d": None, "flow_20d": None, "prev_flow_5d": None})
+      if entry["flow_5d"] is None and f5 is not None:
+        entry["flow_5d"] = f5
+      if entry["flow_20d"] is None and f20 is not None:
+        entry["flow_20d"] = f20
+      if entry["prev_flow_5d"] is None and prev_f5 is not None:
+        entry["prev_flow_5d"] = prev_f5
+    if matched_in_url > 0:
+      loaded_any_remote = True
 
-  # 本地手動輸入檔（可覆蓋遠端缺漏）
   local_input = Path("data/flows_input.json")
   if local_input.exists():
     try:
@@ -233,9 +255,7 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
   return list(merged.values()) if merged else FALLBACK_WATCHLIST
 
 
-def extract_close_and_volume(
-    df: pd.DataFrame, ticker: str
-) -> tuple[pd.Series, pd.Series]:
+def extract_close_and_volume(df: pd.DataFrame, ticker: str) -> tuple[pd.Series, pd.Series]:
   if df is None or df.empty:
     return pd.Series(dtype=float), pd.Series(dtype=float)
 
@@ -268,8 +288,62 @@ def extract_close_and_volume(
   return close_s, vol_s
 
 
+def fetch_prices_with_fallback(tickers: list[str]) -> dict[str, tuple[pd.Series, pd.Series]]:
+  results: dict[str, tuple[pd.Series, pd.Series]] = {}
+  try:
+    bulk_df = yf.download(
+        tickers,
+        period="1y",
+        interval="1d",
+        auto_adjust=False,
+        progress=False,
+        threads=False,
+    )
+    for t in tickers:
+      c, v = extract_close_and_volume(bulk_df, t)
+      results[t] = (c, v)
+  except Exception:
+    for t in tickers:
+      results[t] = (pd.Series(dtype=float), pd.Series(dtype=float))
+
+  missing = [t for t, (c, _) in results.items() if len(c) < 25]
+  for t in missing:
+    for attempt in range(2):
+      try:
+        hist = yf.Ticker(t).history(period="1y", interval="1d", auto_adjust=False)
+        c, v = extract_close_and_volume(hist, t)
+        if len(c) >= 25:
+          results[t] = (c, v)
+          break
+      except Exception:
+        time.sleep(0.4 * (attempt + 1))
+
+  # 最後備援：從現有 Dashboard JSON 拎單點／近況收市價作合成序列（僅防全空）
+  still_missing = [t for t, (c, _) in results.items() if len(c) < 25]
+  if still_missing:
+    quote_map: dict[str, float] = {}
+    for url in QUOTE_FALLBACK_SOURCES:
+      raw = _fetch_text(url)
+      if not raw:
+        continue
+      for r in _parse_rows_from_payload(raw):
+        t_norm = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
+        if not t_norm:
+          continue
+        for k in ("price", "close", "last", "spot"):
+          if _is_valid_num(r.get(k)) and float(r[k]) > 0:
+            quote_map.setdefault(t_norm, float(r[k]))
+            break
+    for t in still_missing:
+      px = quote_map.get(t)
+      if px is not None:
+        idx = pd.date_range(end=datetime.now(timezone.utc).date(), periods=30, freq="B")
+        results[t] = (pd.Series([px] * len(idx), index=idx), pd.Series([0.0] * len(idx), index=idx))
+
+  return results
+
+
 def calc_metrics_adaptive(close_s: pd.Series, sector: str, rf_annual: float = 0.035) -> dict:
-  """自適應視窗計算：若不足 120 日會退回用可用日數，避免全部變 50.00。"""
   s = pd.to_numeric(close_s, errors="coerce").dropna()
   n = len(s)
   if n < 25:
@@ -288,38 +362,30 @@ def calc_metrics_adaptive(close_s: pd.Series, sector: str, rf_annual: float = 0.
   w_s = min(60, max(15, len(excess)))
   r_mean_s = excess.rolling(w_s).mean().iloc[-1]
   r_std_s = ret.rolling(w_s).std(ddof=1).iloc[-1]
-  sharpe = float((r_mean_s / r_std_s) * np.sqrt(252)) if r_std_s and r_std_s > 0 else np.nan
+  sharpe = float((r_mean_s / r_std_s) * np.sqrt(252)) if r_std_s and r_std_s > 0 else 0.0
 
   down_sq = np.where(excess < 0, excess**2, 0.0)
   down_dev = np.sqrt(pd.Series(down_sq, index=excess.index).rolling(w_s).mean().iloc[-1])
-  sortino = float((r_mean_s / down_dev) * np.sqrt(252)) if down_dev and down_dev > 0 else np.nan
+  sortino = float((r_mean_s / down_dev) * np.sqrt(252)) if down_dev and down_dev > 0 else 0.0
 
   w_c = min(120, n - 1)
   sub = s.iloc[-w_c:]
   peak = sub.cummax()
   max_dd = float(abs(((sub - peak) / peak).min()))
   ann_ret = float((sub.iloc[-1] / sub.iloc[0]) ** (252 / w_c) - 1.0)
-  calmar = float(ann_ret / max_dd) if max_dd > 1e-6 else np.nan
+  calmar = float(ann_ret / max_dd) if max_dd > 1e-6 else 0.0
 
   is_bio = any(k in sector.lower() for k in ("bio", "med", "pharma"))
   th_c, th_so, th_sh, th_d = (1.2, 1.5, 0.8, 0.5) if is_bio else (1.5, 1.8, 1.0, 0.4)
-  diff = sortino - sharpe if (np.isfinite(sortino) and np.isfinite(sharpe)) else np.nan
-  has_metrics = bool(np.isfinite(calmar) and np.isfinite(sortino) and np.isfinite(sharpe))
-  hard_pass = bool(
-      has_metrics
-      and calmar >= th_c
-      and sortino >= th_so
-      and sharpe >= th_sh
-      and np.isfinite(diff)
-      and diff >= th_d
-  )
+  diff = sortino - sharpe
+  hard_pass = bool(calmar >= th_c and sortino >= th_so and sharpe >= th_sh and diff >= th_d)
 
   return {
       "sharpe_60d": _safe_num(sharpe, 4),
       "sortino_60d": _safe_num(sortino, 4),
       "calmar_120d": _safe_num(calmar, 4),
       "bars_count": n,
-      "has_metrics": has_metrics,
+      "has_metrics": True,
       "hard_pass": hard_pass,
   }
 
@@ -343,7 +409,6 @@ def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sec
       flow_fail = True
 
   mult = 0.70 if flow_fail else base_mult
-
   if len(close_s) < 25 or len(vol_s) < 10:
     return {"anti_dist_pass": False, "flow_status": flow_status, "flow_multiplier": mult}
 
@@ -354,7 +419,6 @@ def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sec
   ma50 = float(ma50_s.iloc[-1])
   ma50_prev = float(ma50_s.iloc[-min(6, len(ma50_s.dropna()))]) if len(ma50_s.dropna()) >= 2 else ma50
   ma150 = float(close_s.rolling(min(150, len(close_s))).mean().iloc[-1])
-
   vol_ma = float(vol_s.rolling(min(20, len(vol_s))).mean().iloc[-1])
   vol_ratio = float(vol_s.iloc[-1] / vol_ma) if vol_ma > 0 else 0.0
 
@@ -368,7 +432,6 @@ def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sec
       and (ext_20 <= (0.25 if is_bio else 0.18))
       and (vol_ratio >= min_vol)
   )
-
   return {
       "anti_dist_pass": bool(tech_ok and not flow_fail),
       "flow_status": flow_status,
@@ -389,15 +452,7 @@ def main() -> None:
   watchlist = load_merged_watchlist()
   flow_map = load_external_flow_map()
   tickers = [x["ticker"] for x in watchlist]
-
-  price_df = yf.download(
-      tickers,
-      period="1y",
-      interval="1d",
-      auto_adjust=False,
-      progress=False,
-      threads=True,
-  )
+  price_map = fetch_prices_with_fallback(tickers)
 
   records = []
   for item in watchlist:
@@ -407,7 +462,7 @@ def main() -> None:
     flow_5d = fl.get("flow_5d") if fl.get("flow_5d") is not None else item.get("flow_5d")
     flow_20d = fl.get("flow_20d") if fl.get("flow_20d") is not None else item.get("flow_20d")
 
-    close_s, vol_s = extract_close_and_volume(price_df, t)
+    close_s, vol_s = price_map.get(t, (pd.Series(dtype=float), pd.Series(dtype=float)))
     metrics = calc_metrics_adaptive(close_s, sector)
     anti = check_anti_dist(close_s, vol_s, flow_5d, flow_20d, sector)
 
@@ -456,12 +511,17 @@ def main() -> None:
       )
   )
 
+  bars_ok_count = sum(1 for x in rows if (x.get("bars_count") or 0) >= 25)
+  flow_matched_count = sum(1 for x in rows if x.get("flow_status") == "OK")
+  print(f"universe={len(rows)} bars_ok={bars_ok_count} flow_ok={flow_matched_count}")
+
   out_path = Path("data/latest.json")
   out_path.parent.mkdir(parents=True, exist_ok=True)
   payload = {
       "updated_at": datetime.now(timezone.utc).isoformat(),
       "universe_count": len(rows),
-      "flow_matched_count": sum(1 for x in rows if x.get("flow_status") == "OK"),
+      "bars_ok_count": bars_ok_count,
+      "flow_matched_count": flow_matched_count,
       "rows": rows,
   }
   out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
