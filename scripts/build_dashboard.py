@@ -39,6 +39,8 @@ DASHBOARD_SOURCES = [
             "https://gtong814.github.io/hsbio-dashboard/stocks.json",
             "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/data/latest.json",
             "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/data/hsbio.json",
+            "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/data/hsbio_latest.json",
+            "https://raw.githubusercontent.com/gtong814/hsbio-dashboard/main/docs/latest.json",
             "https://gtong814.github.io/hsbio-dashboard/data/watchlist.csv",
         ],
     },
@@ -46,16 +48,11 @@ DASHBOARD_SOURCES = [
 
 FLOW_SOURCES = [
     "https://gtong814.github.io/hk-ccass-dashboard2/data/latest.json",
-    "https://gtong814.github.io/hk-ccass-dashboard2/latest.json",
     "https://raw.githubusercontent.com/gtong814/hk-ccass-dashboard2/main/data/latest.json",
     "https://gtong814.github.io/hk-breakout-resonance-dashboard/data/radar_flows.json",
-    "https://gtong814.github.io/hk-breakout-resonance-dashboard/radar_flows.json",
     "https://raw.githubusercontent.com/gtong814/hk-breakout-resonance-dashboard/main/data/radar_flows.json",
     "https://gtong814.github.io/hk-flow-dashboard/data/quotes.json",
-    "https://gtong814.github.io/hk-flow-dashboard/quotes.json",
-    "https://gtong814.github.io/hk-flow-dashboard/data/latest.json",
     "https://gtong814.github.io/hk-ccass-alert/data/history_summary.json",
-    "https://gtong814.github.io/hk-ccass-alert/history_summary.json",
 ]
 
 FALLBACK_WATCHLIST = [
@@ -178,16 +175,16 @@ def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[st
       f5 = _pick_flow(
           r,
           (
-              "flow_5d", "Flow5", "flow5", "flow5d",
-              "north_flow_5d", "north_5d", "southbound_5d",
+              "north_flow_5d", "flow_5d", "Flow5", "flow5", "flow5d",
+              "foreign_flow_5d", "north_5d", "southbound_5d",
               "sb_5d", "sb_chg_5d", "net_5d", "f5",
           ),
       )
       f20 = _pick_flow(
           r,
           (
-              "flow_20d", "Flow20", "flow20", "flow20d",
-              "north_flow_20d", "north_20d", "southbound_20d",
+              "north_flow_20d", "flow_20d", "Flow20", "flow20", "flow20d",
+              "foreign_flow_20d", "north_20d", "southbound_20d",
               "sb_20d", "sb_chg_20d", "net_20d", "f20",
               "inst_flow_20d", "inst_20d",
           ),
@@ -252,8 +249,8 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
       if not ticker:
         continue
       name = (row.get("name") or row.get("name_tc") or row.get("title") or ticker).strip()
-      flow_5d = _pick_flow(row, ("flow_5d", "Flow5", "flow5"))
-      flow_20d = _pick_flow(row, ("flow_20d", "Flow20", "flow20"))
+      flow_5d = _pick_flow(row, ("north_flow_5d", "flow_5d", "Flow5", "flow5"))
+      flow_20d = _pick_flow(row, ("north_flow_20d", "flow_20d", "Flow20", "flow20"))
 
       if ticker not in merged:
         merged[ticker] = {
