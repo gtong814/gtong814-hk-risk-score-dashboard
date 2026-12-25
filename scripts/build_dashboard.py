@@ -8,9 +8,10 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import akshare as ak
 import numpy as np
 import pandas as pd
 import yfinance as yf
@@ -88,6 +89,12 @@ def normalize_hk_ticker(raw: object) -> str | None:
   if not m:
     return None
   return f"{m.group(1).zfill(5)}.HK"
+
+
+def to_hk_4digit_ticker(ticker_5: str) -> str:
+  digits = re.sub(r"\D", "", ticker_5.replace(".HK", ""))
+  d4 = digits[-4:].zfill(4) if len(digits) >= 4 else digits.zfill(4)
+  return f"{d4}.HK"
 
 
 def _fetch_text(url: str, timeout: int = 15) -> str | None:
@@ -242,7 +249,7 @@ def extract_close_and_volume(df: pd.DataFrame, ticker: str) -> tuple[pd.Series, 
   if df is None or df.empty:
     return pd.Series(dtype=float), pd.Series(dtype=float)
 
-  alt_tickers = [ticker, ticker.lstrip("0"), ticker.replace(".HK", "")]
+  alt_tickers = [ticker, to_hk_4digit_ticker(ticker), ticker.lstrip("0"), ticker.replace(".HK", "")]
   if isinstance(df.columns, pd.MultiIndex):
     lvl0 = df.columns.get_level_values(0)
     close_s = pd.Series(dtype=float)
@@ -271,37 +278,124 @@ def extract_close_and_volume(df: pd.DataFrame, ticker: str) -> tuple[pd.Series, 
   return close_s, vol_s
 
 
-def fetch_prices_with_fallback(tickers: list[str]) -> dict[str, tuple[pd.Series, pd.Series, bool]]:
-  results: dict[str, tuple[pd.Series, pd.Series, bool]] = {}
+def _fetch_akshare_hk_daily(ticker_5: str, lookback_days: int = 380) -> tuple[pd.Series, pd.Series]:
+  """AKShare 港股歷史日線備援（先試 stock_hk_daily，再試 stock_hk_hist）。"""
+  code5 = re.sub(r"\D", "", ticker_5.replace(".HK", "")).zfill(5)
+  end_dt = datetime.now(timezone.utc).date()
+  start_dt = end_dt - timedelta(days=lookback_days)
+
+  # 1. stock_hk_daily (symbol="00700")
+  try:
+    df = ak.stock_hk_daily(symbol=code5, adjust="qfq")
+    if df is not None and not df.empty:
+      date_col = "date" if "date" in df.columns else ("日期" if "日期" in df.columns else None)
+      close_col = "close" if "close" in df.columns else ("收盤" if "收盤" in df.columns else None)
+      vol_col = "volume" if "volume" in df.columns else ("成交量" if "成交量" in df.columns else None)
+      if date_col and close_col:
+        sub = df.copy()
+        sub[date_col] = pd.to_datetime(sub[date_col], errors="coerce")
+        sub = sub.dropna(subset=[date_col]).sort_values(date_col)
+        sub = sub[sub[date_col].dt.date >= start_dt]
+        close_s = pd.to_numeric(sub[close_col], errors="coerce")
+        vol_s = pd.to_numeric(sub[vol_col], errors="coerce").fillna(0.0) if vol_col else pd.Series(0.0, index=sub.index)
+        close_s.index = sub[date_col]
+        vol_s.index = sub[date_col]
+        close_s = close_s.dropna()
+        if len(close_s) >= 25:
+          return close_s, vol_s.reindex(close_s.index).fillna(0.0)
+  except Exception:
+    pass
+
+  # 2. stock_hk_hist (symbol="00700", start_date="YYYYMMDD")
+  try:
+    df = ak.stock_hk_hist(
+        symbol=code5,
+        period="daily",
+        start_date=start_dt.strftime("%Y%m%d"),
+        end_date=end_dt.strftime("%Y%m%d"),
+        adjust="qfq",
+    )
+    if df is not None and not df.empty:
+      date_col = "日期" if "日期" in df.columns else ("date" if "date" in df.columns else None)
+      close_col = "收盤" if "收盤" in df.columns else ("close" if "close" in df.columns else None)
+      vol_col = "成交量" if "成交量" in df.columns else ("volume" if "volume" in df.columns else None)
+      if date_col and close_col:
+        sub = df.copy()
+        sub[date_col] = pd.to_datetime(sub[date_col], errors="coerce")
+        sub = sub.dropna(subset=[date_col]).sort_values(date_col)
+        close_s = pd.to_numeric(sub[close_col], errors="coerce")
+        vol_s = pd.to_numeric(sub[vol_col], errors="coerce").fillna(0.0) if vol_col else pd.Series(0.0, index=sub.index)
+        close_s.index = sub[date_col]
+        vol_s.index = sub[date_col]
+        close_s = close_s.dropna()
+        if len(close_s) >= 25:
+          return close_s, vol_s.reindex(close_s.index).fillna(0.0)
+  except Exception:
+    pass
+
+  return pd.Series(dtype=float), pd.Series(dtype=float)
+
+
+def fetch_prices_with_fallback(
+    tickers: list[str],
+) -> tuple[dict[str, tuple[pd.Series, pd.Series, bool, str]], dict[str, int]]:
+  results: dict[str, tuple[pd.Series, pd.Series, bool, str]] = {}
+  yf_ok = 0
+  ak_ok = 0
+  errors_preview: list[str] = []
+
+  # 1. yfinance 批量（5位 + 4位）
+  candidates = list(dict.fromkeys(tickers + [to_hk_4digit_ticker(t) for t in tickers]))
+  bulk_df = pd.DataFrame()
   try:
     bulk_df = yf.download(
-        tickers,
+        candidates,
         period="1y",
         interval="1d",
         auto_adjust=False,
         progress=False,
         threads=False,
     )
-    for t in tickers:
-      c, v = extract_close_and_volume(bulk_df, t)
-      results[t] = (c, v, len(c) >= 25)
-  except Exception:
-    for t in tickers:
-      results[t] = (pd.Series(dtype=float), pd.Series(dtype=float), False)
+  except Exception as e:
+    errors_preview.append(f"yf_bulk:{type(e).__name__}")
 
-  missing = [t for t, (_, _, ok) in results.items() if not ok]
-  for t in missing:
-    for attempt in range(2):
+  for t in tickers:
+    c, v = extract_close_and_volume(bulk_df, t)
+    if len(c) >= 25:
+      results[t] = (c, v, True, "yfinance")
+      yf_ok += 1
+    else:
+      results[t] = (pd.Series(dtype=float), pd.Series(dtype=float), False, "none")
+
+  # 2. yfinance 逐隻重試
+  for t in [k for k, (_, _, ok, _) in results.items() if not ok]:
+    for sym in (t, to_hk_4digit_ticker(t)):
       try:
-        hist = yf.Ticker(t).history(period="1y", interval="1d", auto_adjust=False)
-        c, v = extract_close_and_volume(hist, t)
+        hist = yf.Ticker(sym).history(period="1y", interval="1d", auto_adjust=False)
+        c, v = extract_close_and_volume(hist, sym)
         if len(c) >= 25:
-          results[t] = (c, v, True)
+          results[t] = (c, v, True, "yfinance")
+          yf_ok += 1
           break
-      except Exception:
-        time.sleep(0.4 * (attempt + 1))
+      except Exception as e:
+        if len(errors_preview) < 5:
+          errors_preview.append(f"yf_{sym}:{type(e).__name__}")
+      time.sleep(0.15)
 
-  return results
+  # 3. AKShare 港股日線備援
+  for t in [k for k, (_, _, ok, _) in results.items() if not ok]:
+    c, v = _fetch_akshare_hk_daily(t)
+    if len(c) >= 25:
+      results[t] = (c, v, True, "akshare")
+      ak_ok += 1
+    else:
+      results[t] = (pd.Series(dtype=float), pd.Series(dtype=float), False, "none")
+    time.sleep(0.2)
+
+  if errors_preview:
+    print("price_fetch_errors_sample:", ", ".join(errors_preview))
+
+  return results, {"yf_ok": yf_ok, "ak_ok": ak_ok}
 
 
 def calc_metrics_adaptive(close_s: pd.Series, sector: str, is_real_bars: bool, rf_annual: float = 0.035) -> dict:
@@ -413,7 +507,7 @@ def main() -> None:
   watchlist = load_merged_watchlist()
   flow_map = load_external_flow_map()
   tickers = [x["ticker"] for x in watchlist]
-  price_map = fetch_prices_with_fallback(tickers)
+  price_map, price_stats = fetch_prices_with_fallback(tickers)
 
   records = []
   for item in watchlist:
@@ -423,7 +517,9 @@ def main() -> None:
     flow_5d = fl.get("flow_5d") if fl.get("flow_5d") is not None else item.get("flow_5d")
     flow_20d = fl.get("flow_20d") if fl.get("flow_20d") is not None else item.get("flow_20d")
 
-    close_s, vol_s, is_real_bars = price_map.get(t, (pd.Series(dtype=float), pd.Series(dtype=float), False))
+    close_s, vol_s, is_real_bars, price_src = price_map.get(
+        t, (pd.Series(dtype=float), pd.Series(dtype=float), False, "none")
+    )
     metrics = calc_metrics_adaptive(close_s, sector, is_real_bars)
     anti = check_anti_dist(close_s, vol_s, flow_5d, flow_20d, sector, is_real_bars)
 
@@ -433,6 +529,7 @@ def main() -> None:
         "sector": sector,
         "sources": item.get("sources", []),
         "source_label": "+".join(item.get("sources", [])),
+        "price_source": price_src,
         "flow_5d": _safe_num(flow_5d, 2),
         "flow_20d": _safe_num(flow_20d, 2),
         **metrics,
@@ -475,13 +572,18 @@ def main() -> None:
   bars_ok_count = sum(1 for x in rows if (x.get("bars_count") or 0) >= 25)
   flow_matched_count = sum(1 for x in rows if x.get("flow_status") == "OK")
   flow_partial_count = sum(1 for x in rows if x.get("flow_status") == "PARTIAL")
-  print(f"universe={len(rows)} bars_ok={bars_ok_count} flow_ok={flow_matched_count} flow_partial={flow_partial_count}")
+  print(
+      f"universe={len(rows)} yf_ok={price_stats['yf_ok']} ak_ok={price_stats['ak_ok']} "
+      f"bars_ok={bars_ok_count} flow_ok={flow_matched_count} flow_partial={flow_partial_count}"
+  )
 
   out_path = Path("data/latest.json")
   out_path.parent.mkdir(parents=True, exist_ok=True)
   payload = {
       "updated_at": datetime.now(timezone.utc).isoformat(),
       "universe_count": len(rows),
+      "yf_ok_count": price_stats["yf_ok"],
+      "ak_ok_count": price_stats["ak_ok"],
       "bars_ok_count": bars_ok_count,
       "flow_matched_count": flow_matched_count,
       "flow_partial_count": flow_partial_count,
