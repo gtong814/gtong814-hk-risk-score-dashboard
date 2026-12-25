@@ -1,11 +1,12 @@
 {
-  "updated_at": "2026-12-25T02:40:05.332355+00:00",
+  "updated_at": "2026-12-25T02:55:48.035355+00:00",
   "universe_count": 66,
   "yf_ok_count": 65,
   "ak_ok_count": 0,
   "bars_ok_count": 65,
   "flow_matched_count": 4,
   "flow_partial_count": 2,
+  "s2_bo_count": 0,
   "rows": [
     {
       "ticker": "06160.HK",
@@ -27,6 +28,9 @@
       "anti_dist_pass": false,
       "flow_status": "OK",
       "flow_multiplier": 1.0,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 98.21,
       "final_score": 98.21
     },
@@ -50,6 +54,9 @@
       "anti_dist_pass": false,
       "flow_status": "OK",
       "flow_multiplier": 1.0,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 96.9,
       "final_score": 96.9
     },
@@ -73,6 +80,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 100.0,
       "final_score": 85.0
     },
@@ -96,6 +106,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 98.91,
       "final_score": 84.07
     },
@@ -119,6 +132,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 96.49,
       "final_score": 82.02
     },
@@ -142,6 +158,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 95.26,
       "final_score": 80.97
     },
@@ -165,6 +184,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 88.75,
       "final_score": 75.44
     },
@@ -188,6 +210,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 88.32,
       "final_score": 75.07
     },
@@ -211,6 +236,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 83.53,
       "final_score": 71.0
     },
@@ -234,6 +262,9 @@
       "anti_dist_pass": false,
       "flow_status": "PARTIAL",
       "flow_multiplier": 0.92,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 72.86,
       "final_score": 67.03
     },
@@ -257,6 +288,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 77.76,
       "final_score": 66.1
     },
@@ -280,6 +314,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 74.73,
       "final_score": 63.52
     },
@@ -303,6 +340,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 72.79,
       "final_score": 61.87
     },
@@ -326,6 +366,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 72.72,
       "final_score": 61.81
     },
@@ -349,6 +392,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 70.17,
       "final_score": 59.64
     },
@@ -372,6 +418,9 @@
       "anti_dist_pass": false,
       "flow_status": "OK",
       "flow_multiplier": 0.7,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 84.32,
       "final_score": 59.02
     },
@@ -395,6 +444,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 67.81,
       "final_score": 57.64
     },
@@ -418,6 +470,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 64.74,
       "final_score": 55.03
     },
@@ -441,6 +496,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 63.04,
       "final_score": 53.58
     },
@@ -464,6 +522,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 62.3,
       "final_score": 52.95
     },
@@ -487,6 +548,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 61.53,
       "final_score": 52.3
     },
@@ -510,6 +574,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 60.12,
       "final_score": 51.1
     },
@@ -533,6 +600,9 @@
       "anti_dist_pass": false,
       "flow_status": "OK",
       "flow_multiplier": 0.7,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 72.17,
       "final_score": 50.52
     },
@@ -556,6 +626,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 57.43,
       "final_score": 48.82
     },
@@ -579,6 +652,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 56.57,
       "final_score": 48.08
     },
@@ -602,6 +678,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 56.19,
       "final_score": 47.76
     },
@@ -625,6 +704,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 56.19,
       "final_score": 47.76
     },
@@ -648,6 +730,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 55.16,
       "final_score": 46.89
     },
@@ -671,6 +756,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 53.13,
       "final_score": 45.16
     },
@@ -694,6 +782,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 52.25,
       "final_score": 44.41
     },
@@ -717,6 +808,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 51.35,
       "final_score": 43.65
     },
@@ -740,6 +834,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 50.15,
       "final_score": 42.63
     },
@@ -763,6 +860,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 49.72,
       "final_score": 42.26
     },
@@ -786,6 +886,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S2",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 47.62,
       "final_score": 40.48
     },
@@ -809,6 +912,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 46.13,
       "final_score": 39.21
     },
@@ -832,6 +938,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 46.11,
       "final_score": 39.19
     },
@@ -855,6 +964,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 45.48,
       "final_score": 38.66
     },
@@ -878,6 +990,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 44.5,
       "final_score": 37.82
     },
@@ -901,6 +1016,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 43.29,
       "final_score": 36.8
     },
@@ -924,6 +1042,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 43.13,
       "final_score": 36.66
     },
@@ -947,6 +1068,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 42.49,
       "final_score": 36.12
     },
@@ -970,6 +1094,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 41.09,
       "final_score": 34.93
     },
@@ -993,6 +1120,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 40.64,
       "final_score": 34.54
     },
@@ -1016,6 +1146,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 39.33,
       "final_score": 33.43
     },
@@ -1039,6 +1172,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 39.08,
       "final_score": 33.22
     },
@@ -1062,6 +1198,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 38.8,
       "final_score": 32.98
     },
@@ -1085,6 +1224,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 38.4,
       "final_score": 32.64
     },
@@ -1108,6 +1250,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 37.09,
       "final_score": 31.53
     },
@@ -1131,6 +1276,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 36.76,
       "final_score": 31.25
     },
@@ -1154,6 +1302,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 36.0,
       "final_score": 30.6
     },
@@ -1177,6 +1328,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 33.28,
       "final_score": 28.29
     },
@@ -1200,6 +1354,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 33.0,
       "final_score": 28.05
     },
@@ -1223,6 +1380,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 29.46,
       "final_score": 25.04
     },
@@ -1246,6 +1406,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 28.84,
       "final_score": 24.51
     },
@@ -1269,6 +1432,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 28.15,
       "final_score": 23.93
     },
@@ -1292,6 +1458,9 @@
       "anti_dist_pass": false,
       "flow_status": "PARTIAL",
       "flow_multiplier": 0.7,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 33.48,
       "final_score": 23.44
     },
@@ -1315,6 +1484,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 26.35,
       "final_score": 22.4
     },
@@ -1338,6 +1510,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 24.94,
       "final_score": 21.2
     },
@@ -1361,6 +1536,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 24.7,
       "final_score": 20.99
     },
@@ -1384,6 +1562,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 22.86,
       "final_score": 19.43
     },
@@ -1407,6 +1588,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 22.02,
       "final_score": 18.72
     },
@@ -1430,6 +1614,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 20.34,
       "final_score": 17.29
     },
@@ -1453,6 +1640,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 19.31,
       "final_score": 16.41
     },
@@ -1476,6 +1666,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S3/4",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 14.42,
       "final_score": 12.26
     },
@@ -1499,6 +1692,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "S1",
+      "stage2_breakout": false,
+      "vol_ratio": 0.0,
       "risk_score_40_35_25": 7.69,
       "final_score": 6.54
     },
@@ -1522,6 +1718,9 @@
       "anti_dist_pass": false,
       "flow_status": "NA",
       "flow_multiplier": 0.85,
+      "stage_status": "NA",
+      "stage2_breakout": false,
+      "vol_ratio": null,
       "risk_score_40_35_25": null,
       "final_score": null
     }
