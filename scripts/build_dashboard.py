@@ -30,6 +30,8 @@ DASHBOARD_SOURCES = [
         "source": "hsbio",
         "sector": "biotech",
         "urls": [
+            "https://gtong814.github.io/hk-trampoline-hsbio-dashboard/data/hsbio_dashboard.json",
+            "https://raw.githubusercontent.com/gtong814/hk-trampoline-hsbio-dashboard/main/data/hsbio_dashboard.json",
             "https://gtong814.github.io/hsbio-dashboard/data/latest.json",
             "https://gtong814.github.io/hsbio-dashboard/latest.json",
             "https://gtong814.github.io/hsbio-dashboard/data/hsbio.json",
