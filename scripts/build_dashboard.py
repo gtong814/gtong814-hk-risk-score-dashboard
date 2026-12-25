@@ -35,6 +35,11 @@ DASHBOARD_SOURCES = [
     },
 ]
 
+FLOW_SOURCES = [
+    "https://gtong814.github.io/hk-ccass-dashboard2/data/latest.json",
+    "https://gtong814.github.io/hk-ccass-dashboard2/latest.json",
+]
+
 FALLBACK_WATCHLIST = [
     {"ticker": "00700.HK", "name": "騰訊控股", "sector": "tech", "sources": ["fallback"]},
     {"ticker": "09988.HK", "name": "阿里巴巴-W", "sector": "tech", "sources": ["fallback"]},
@@ -45,7 +50,7 @@ FALLBACK_WATCHLIST = [
 
 
 def _is_valid_num(x: object) -> bool:
-  if x is None:
+  if x is None or isinstance(x, bool):
     return False
   try:
     return math.isfinite(float(x))
@@ -104,6 +109,78 @@ def _parse_rows_from_payload(payload_text: str) -> list[dict]:
     return []
 
 
+def _pick_flow(row: dict, keys: tuple[str, ...]):
+  for k in keys:
+    if k in row and _is_valid_num(row[k]):
+      return float(row[k])
+  return None
+
+
+def load_external_flow_map(cache_path: str = "data/flows_cache.json") -> dict[str, dict]:
+  """優先從遠端 CCASS JSON 對齊 Flow5/Flow20，再補本地 flows_input.json 與快取。"""
+  flow_map: dict[str, dict] = {}
+  loaded_any_remote = False
+
+  for url in FLOW_SOURCES:
+    raw = _fetch_text(url)
+    if not raw:
+      continue
+    rows = _parse_rows_from_payload(raw)
+    if not rows:
+      continue
+    loaded_any_remote = True
+    for r in rows:
+      t = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
+      if not t:
+        continue
+      f5 = _pick_flow(r, ("flow_5d", "Flow5", "flow5", "north_flow_5d", "southbound_5d"))
+      f20 = _pick_flow(r, ("flow_20d", "Flow20", "flow20", "north_flow_20d", "southbound_20d"))
+      prev_f5 = _pick_flow(r, ("prev_flow_5d", "Flow5_prev"))
+      flow_map[t] = {
+          "flow_5d": f5,
+          "flow_20d": f20,
+          "prev_flow_5d": prev_f5,
+      }
+    break
+
+  # 本地手動輸入檔（可覆蓋遠端缺漏）
+  local_input = Path("data/flows_input.json")
+  if local_input.exists():
+    try:
+      data = json.loads(local_input.read_text(encoding="utf-8"))
+      rows = data.get("rows", data) if isinstance(data, dict) else data
+      for r in rows:
+        if not isinstance(r, dict):
+          continue
+        t = normalize_hk_ticker(r.get("ticker") or r.get("code") or r.get("symbol"))
+        if not t:
+          continue
+        entry = flow_map.setdefault(t, {"flow_5d": None, "flow_20d": None, "prev_flow_5d": None})
+        f5 = _pick_flow(r, ("flow_5d", "Flow5", "flow5"))
+        f20 = _pick_flow(r, ("flow_20d", "Flow20", "flow20"))
+        if f5 is not None:
+          entry["flow_5d"] = f5
+        if f20 is not None:
+          entry["flow_20d"] = f20
+    except Exception:
+      pass
+
+  cache_file = Path(cache_path)
+  if loaded_any_remote and flow_map:
+    cache_file.parent.mkdir(parents=True, exist_ok=True)
+    cache_file.write_text(json.dumps(flow_map, ensure_ascii=False, indent=2), encoding="utf-8")
+  elif cache_file.exists():
+    try:
+      cached = json.loads(cache_file.read_text(encoding="utf-8"))
+      for t, val in cached.items():
+        if t not in flow_map and isinstance(val, dict):
+          flow_map[t] = val
+    except Exception:
+      pass
+
+  return flow_map
+
+
 def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]:
   merged: dict[str, dict] = {}
   for src_cfg in sources:
@@ -130,8 +207,8 @@ def load_merged_watchlist(sources: list[dict] = DASHBOARD_SOURCES) -> list[dict]
       if not ticker:
         continue
       name = (row.get("name") or row.get("name_tc") or row.get("title") or ticker).strip()
-      flow_5d = row.get("flow_5d") if row.get("flow_5d") is not None else row.get("Flow5")
-      flow_20d = row.get("flow_20d") if row.get("flow_20d") is not None else row.get("Flow20")
+      flow_5d = _pick_flow(row, ("flow_5d", "Flow5", "flow5"))
+      flow_20d = _pick_flow(row, ("flow_20d", "Flow20", "flow20"))
 
       if ticker not in merged:
         merged[ticker] = {
@@ -161,20 +238,26 @@ def extract_close_and_volume(
 ) -> tuple[pd.Series, pd.Series]:
   if df is None or df.empty:
     return pd.Series(dtype=float), pd.Series(dtype=float)
+
+  alt_tickers = [ticker, ticker.lstrip("0"), ticker.replace(".HK", "")]
   if isinstance(df.columns, pd.MultiIndex):
     lvl0 = df.columns.get_level_values(0)
     close_s = pd.Series(dtype=float)
     vol_s = pd.Series(dtype=float)
     if "Close" in lvl0:
       sub = df["Close"]
-      close_s = sub[ticker] if (isinstance(sub, pd.DataFrame) and ticker in sub.columns) else (
-          sub.iloc[:, 0] if isinstance(sub, pd.DataFrame) else sub
-      )
+      if isinstance(sub, pd.DataFrame):
+        matched = next((c for c in alt_tickers if c in sub.columns), None)
+        close_s = sub[matched] if matched else sub.iloc[:, 0]
+      else:
+        close_s = sub
     if "Volume" in lvl0:
       sub_v = df["Volume"]
-      vol_s = sub_v[ticker] if (isinstance(sub_v, pd.DataFrame) and ticker in sub_v.columns) else (
-          sub_v.iloc[:, 0] if isinstance(sub_v, pd.DataFrame) else sub_v
-      )
+      if isinstance(sub_v, pd.DataFrame):
+        matched_v = next((c for c in alt_tickers if c in sub_v.columns), None)
+        vol_s = sub_v[matched_v] if matched_v else sub_v.iloc[:, 0]
+      else:
+        vol_s = sub_v
   else:
     col = "Close" if "Close" in df.columns else ("Adj Close" if "Adj Close" in df.columns else None)
     close_s = df[col] if col else pd.Series(dtype=float)
@@ -185,44 +268,58 @@ def extract_close_and_volume(
   return close_s, vol_s
 
 
-def calc_metrics(close_s: pd.Series, sector: str, rf_annual: float = 0.035) -> dict:
+def calc_metrics_adaptive(close_s: pd.Series, sector: str, rf_annual: float = 0.035) -> dict:
+  """自適應視窗計算：若不足 120 日會退回用可用日數，避免全部變 50.00。"""
   s = pd.to_numeric(close_s, errors="coerce").dropna()
-  if len(s) < 125:
+  n = len(s)
+  if n < 25:
     return {
         "sharpe_60d": None,
         "sortino_60d": None,
         "calmar_120d": None,
+        "bars_count": n,
+        "has_metrics": False,
         "hard_pass": False,
     }
+
   ret = s.pct_change().dropna()
   excess = ret - (rf_annual / 252.0)
 
-  r_mean_s = excess.rolling(60).mean().iloc[-1]
-  r_std_s = ret.rolling(60).std(ddof=1).iloc[-1]
+  w_s = min(60, max(15, len(excess)))
+  r_mean_s = excess.rolling(w_s).mean().iloc[-1]
+  r_std_s = ret.rolling(w_s).std(ddof=1).iloc[-1]
   sharpe = float((r_mean_s / r_std_s) * np.sqrt(252)) if r_std_s and r_std_s > 0 else np.nan
 
   down_sq = np.where(excess < 0, excess**2, 0.0)
-  down_dev = np.sqrt(pd.Series(down_sq, index=excess.index).rolling(60).mean().iloc[-1])
+  down_dev = np.sqrt(pd.Series(down_sq, index=excess.index).rolling(w_s).mean().iloc[-1])
   sortino = float((r_mean_s / down_dev) * np.sqrt(252)) if down_dev and down_dev > 0 else np.nan
 
-  sub = s.iloc[-120:]
+  w_c = min(120, n - 1)
+  sub = s.iloc[-w_c:]
   peak = sub.cummax()
   max_dd = float(abs(((sub - peak) / peak).min()))
-  ann_ret = float((sub.iloc[-1] / sub.iloc[0]) ** (252 / 120) - 1.0)
+  ann_ret = float((sub.iloc[-1] / sub.iloc[0]) ** (252 / w_c) - 1.0)
   calmar = float(ann_ret / max_dd) if max_dd > 1e-6 else np.nan
 
   is_bio = any(k in sector.lower() for k in ("bio", "med", "pharma"))
   th_c, th_so, th_sh, th_d = (1.2, 1.5, 0.8, 0.5) if is_bio else (1.5, 1.8, 1.0, 0.4)
   diff = sortino - sharpe if (np.isfinite(sortino) and np.isfinite(sharpe)) else np.nan
+  has_metrics = bool(np.isfinite(calmar) and np.isfinite(sortino) and np.isfinite(sharpe))
   hard_pass = bool(
-      np.isfinite(calmar) and np.isfinite(sortino) and np.isfinite(sharpe)
-      and calmar >= th_c and sortino >= th_so and sharpe >= th_sh and np.isfinite(diff) and diff >= th_d
+      has_metrics
+      and calmar >= th_c
+      and sortino >= th_so
+      and sharpe >= th_sh
+      and np.isfinite(diff)
+      and diff >= th_d
   )
 
   return {
       "sharpe_60d": _safe_num(sharpe, 4),
       "sortino_60d": _safe_num(sortino, 4),
       "calmar_120d": _safe_num(calmar, 4),
+      "bars_count": n,
+      "has_metrics": has_metrics,
       "hard_pass": hard_pass,
   }
 
@@ -230,34 +327,11 @@ def calc_metrics(close_s: pd.Series, sector: str, rf_annual: float = 0.035) -> d
 def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sector: str) -> dict:
   has_f5, has_f20 = _is_valid_num(flow_5d), _is_valid_num(flow_20d)
   if has_f5 and has_f20:
-    flow_status, mult, min_vol = "OK", 1.00, 1.4
+    flow_status, base_mult, min_vol = "OK", 1.00, 1.4
   elif has_f5 or has_f20:
-    flow_status, mult, min_vol = "PARTIAL", 0.92, 1.5
+    flow_status, base_mult, min_vol = "PARTIAL", 0.92, 1.5
   else:
-    flow_status, mult, min_vol = "NA", 0.85, 1.6
-
-  if len(close_s) < 150 or len(vol_s) < 20:
-    return {"anti_dist_pass": False, "flow_status": flow_status, "flow_multiplier": 0.0}
-
-  c_now = float(close_s.iloc[-1])
-  ma20 = float(close_s.rolling(20).mean().iloc[-1])
-  ma50_s = close_s.rolling(50).mean()
-  ma50 = float(ma50_s.iloc[-1])
-  ma50_prev = float(ma50_s.iloc[-6]) if len(ma50_s.dropna()) >= 6 else ma50
-  ma150 = float(close_s.rolling(150).mean().iloc[-1])
-  vol_ma20 = float(vol_s.rolling(20).mean().iloc[-1])
-  vol_ratio = float(vol_s.iloc[-1] / vol_ma20) if vol_ma20 > 0 else 0.0
-
-  is_bio = any(k in sector.lower() for k in ("bio", "med", "pharma"))
-  ext_20 = (c_now - ma20) / ma20 if ma20 > 0 else 999.0
-
-  tech_ok = (
-      (c_now > ma50 > ma150)
-      and (ma50 > ma50_prev)
-      and (c_now >= ma20 * 0.99)
-      and (ext_20 <= (0.25 if is_bio else 0.18))
-      and (vol_ratio >= min_vol)
-  )
+    flow_status, base_mult, min_vol = "NA", 0.85, 1.6
 
   flow_fail = False
   if flow_status == "OK":
@@ -268,10 +342,37 @@ def check_anti_dist(close_s: pd.Series, vol_s: pd.Series, flow_5d, flow_20d, sec
     if avail <= 0:
       flow_fail = True
 
+  mult = 0.70 if flow_fail else base_mult
+
+  if len(close_s) < 25 or len(vol_s) < 10:
+    return {"anti_dist_pass": False, "flow_status": flow_status, "flow_multiplier": mult}
+
+  c_now = float(close_s.iloc[-1])
+  ma20 = float(close_s.rolling(min(20, len(close_s))).mean().iloc[-1])
+  w50 = min(50, len(close_s))
+  ma50_s = close_s.rolling(w50).mean()
+  ma50 = float(ma50_s.iloc[-1])
+  ma50_prev = float(ma50_s.iloc[-min(6, len(ma50_s.dropna()))]) if len(ma50_s.dropna()) >= 2 else ma50
+  ma150 = float(close_s.rolling(min(150, len(close_s))).mean().iloc[-1])
+
+  vol_ma = float(vol_s.rolling(min(20, len(vol_s))).mean().iloc[-1])
+  vol_ratio = float(vol_s.iloc[-1] / vol_ma) if vol_ma > 0 else 0.0
+
+  is_bio = any(k in sector.lower() for k in ("bio", "med", "pharma"))
+  ext_20 = (c_now - ma20) / ma20 if ma20 > 0 else 999.0
+
+  tech_ok = (
+      (c_now > ma50 > ma150)
+      and (ma50 >= ma50_prev)
+      and (c_now >= ma20 * 0.99)
+      and (ext_20 <= (0.25 if is_bio else 0.18))
+      and (vol_ratio >= min_vol)
+  )
+
   return {
       "anti_dist_pass": bool(tech_ok and not flow_fail),
       "flow_status": flow_status,
-      "flow_multiplier": 0.70 if flow_fail else mult,
+      "flow_multiplier": mult,
   }
 
 
@@ -286,38 +387,58 @@ def _robust_z(s: pd.Series) -> pd.Series:
 
 def main() -> None:
   watchlist = load_merged_watchlist()
+  flow_map = load_external_flow_map()
   tickers = [x["ticker"] for x in watchlist]
-  price_df = yf.download(tickers, period="1y", interval="1d", auto_adjust=False, progress=False, threads=True)
+
+  price_df = yf.download(
+      tickers,
+      period="1y",
+      interval="1d",
+      auto_adjust=False,
+      progress=False,
+      threads=True,
+  )
 
   records = []
   for item in watchlist:
     t = item["ticker"]
     sector = item["sector"]
+    fl = flow_map.get(t, {})
+    flow_5d = fl.get("flow_5d") if fl.get("flow_5d") is not None else item.get("flow_5d")
+    flow_20d = fl.get("flow_20d") if fl.get("flow_20d") is not None else item.get("flow_20d")
+
     close_s, vol_s = extract_close_and_volume(price_df, t)
-    metrics = calc_metrics(close_s, sector)
-    anti = check_anti_dist(close_s, vol_s, item.get("flow_5d"), item.get("flow_20d"), sector)
+    metrics = calc_metrics_adaptive(close_s, sector)
+    anti = check_anti_dist(close_s, vol_s, flow_5d, flow_20d, sector)
+
     records.append({
         "ticker": t,
         "name": item["name"],
         "sector": sector,
         "sources": item.get("sources", []),
         "source_label": "+".join(item.get("sources", [])),
+        "flow_5d": _safe_num(flow_5d, 2),
+        "flow_20d": _safe_num(flow_20d, 2),
         **metrics,
         **anti,
     })
 
   df = pd.DataFrame(records)
-  df["z_c"] = 0.0
-  df["z_so"] = 0.0
-  df["z_sh"] = 0.0
-  for _, grp in df.groupby("sector", dropna=False):
-    idx = grp.index
-    df.loc[idx, "z_c"] = _robust_z(pd.to_numeric(grp["calmar_120d"], errors="coerce").fillna(-5.0))
-    df.loc[idx, "z_so"] = _robust_z(pd.to_numeric(grp["sortino_60d"], errors="coerce").fillna(-5.0))
-    df.loc[idx, "z_sh"] = _robust_z(pd.to_numeric(grp["sharpe_60d"], errors="coerce").fillna(-5.0))
+  df["risk_score_40_35_25"] = np.nan
 
-  raw = 0.40 * df["z_c"] + 0.35 * df["z_so"] + 0.25 * df["z_sh"]
-  df["risk_score_40_35_25"] = (100.0 / (1.0 + np.exp(-raw))).round(2)
+  valid_mask = df["has_metrics"] == True
+  if valid_mask.any():
+    valid_df = df.loc[valid_mask].copy()
+    valid_df["z_c"] = 0.0
+    valid_df["z_so"] = 0.0
+    valid_df["z_sh"] = 0.0
+    for _, grp in valid_df.groupby("sector", dropna=False):
+      idx = grp.index
+      valid_df.loc[idx, "z_c"] = _robust_z(pd.to_numeric(grp["calmar_120d"], errors="coerce"))
+      valid_df.loc[idx, "z_so"] = _robust_z(pd.to_numeric(grp["sortino_60d"], errors="coerce"))
+      valid_df.loc[idx, "z_sh"] = _robust_z(pd.to_numeric(grp["sharpe_60d"], errors="coerce"))
+    raw = 0.40 * valid_df["z_c"] + 0.35 * valid_df["z_so"] + 0.25 * valid_df["z_sh"]
+    df.loc[valid_mask, "risk_score_40_35_25"] = (100.0 / (1.0 + np.exp(-raw))).round(2)
 
   rows = []
   for r in df.to_dict(orient="records"):
@@ -328,13 +449,19 @@ def main() -> None:
     r["final_score"] = round(rs * mult, 2) if (rs is not None and mult is not None) else None
     rows.append(r)
 
-  rows.sort(key=lambda x: (x["final_score"] is None, -(x["final_score"] if x["final_score"] is not None else -1e9)))
+  rows.sort(
+      key=lambda x: (
+          x["final_score"] is None,
+          -(x["final_score"] if x["final_score"] is not None else -1e9),
+      )
+  )
 
   out_path = Path("data/latest.json")
   out_path.parent.mkdir(parents=True, exist_ok=True)
   payload = {
       "updated_at": datetime.now(timezone.utc).isoformat(),
       "universe_count": len(rows),
+      "flow_matched_count": sum(1 for x in rows if x.get("flow_status") == "OK"),
       "rows": rows,
   }
   out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
